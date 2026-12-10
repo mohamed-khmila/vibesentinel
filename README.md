@@ -12,6 +12,14 @@
 
 *Figure 1. Output of the host simulator: a virtual fan develops an outer-race bearing defect at window 70. The same C code that runs on the ESP32 raises a WARNING 20 windows later, at 17 % fault severity, and an ALARM at 27 %, with no false alerts during the 70 healthy windows before.*
 
+This repository is one part of a small end-to-end IoT system:
+
+| Repository | Layer | What it does |
+|---|---|---|
+| **vibesentinel** (this one) | Sensor node (ESP32, FreeRTOS, C) | Listens to vibration, runs a TinyML model on the device, publishes health over MQTT |
+| [ironboot](https://github.com/mohamed-khmila/ironboot) | Bootloader (STM32, bare-metal C) | Verifies signed firmware and updates without bricking, even if power fails mid-update |
+| [sentinel-gateway](https://github.com/mohamed-khmila/sentinel-gateway) | Edge gateway (Python, asyncio) | Collects what the fleet says, raises alerts, rolls out firmware in waves that halt on their own |
+
 ---
 
 ## Contents
