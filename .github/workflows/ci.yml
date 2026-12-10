@@ -1,0 +1,89 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  host-tests:
+    name: Host tests (ASan + UBSan)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: cmake -S host -B build-host -DVS_SANITIZE=ON -DCMAKE_BUILD_TYPE=Debug
+      - name: Build
+        run: cmake --build build-host -j
+      - name: Test
+        run: ctest --test-dir build-host --output-on-failure
+      - name: Simulate all fault scenarios
+        run: |
+          for s in healthy imbalance bearing looseness; do
+            ./build-host/vs_sim --scenario "$s" --quiet --csv "sim-$s.csv"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: simulation-csv
+          path: sim-*.csv
+
+  coverage:
+    name: Coverage
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get install -y gcovr
+      - run: cmake -S host -B build-cov -DVS_COVERAGE=ON && cmake --build build-cov -j
+      - run: ctest --test-dir build-cov
+      - run: gcovr --root . --filter components/vs_core/src --exclude '.*model_data.c' --print-summary --txt
+
+  static-analysis:
+    name: cppcheck
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get install -y cppcheck
+      - run: >
+          cppcheck --enable=warning,performance,portability --error-exitcode=1
+          --inline-suppr -I components/vs_core/include components/vs_core/src
+
+  model:
+    name: TinyML pipeline smoke test
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install numpy
+      # Retrains from scratch into a scratch directory. The committed model is
+      # authoritative; this proves the training/quantization script still runs.
+      - run: python tools/train_autoencoder.py --epochs 50 --out-dir /tmp/model-smoke
+
+  firmware:
+    name: ESP32 firmware (${{ matrix.variant }})
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        variant: [demo, sensor]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build with ESP-IDF v5.3
+        uses: espressif/esp-idf-ci-action@v1
+        with:
+          esp_idf_version: v5.3.2
+          target: esp32
+          command: >
+            idf.py -B build-${{ matrix.variant }}
+            -DSDKCONFIG=build-${{ matrix.variant }}/sdkconfig
+            -DSDKCONFIG_DEFAULTS="sdkconfig.defaults;${{ matrix.variant == 'sensor' && 'ci/sdkconfig.sensor' || 'ci/sdkconfig.demo' }}"
+            build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: firmware-${{ matrix.variant }}
+          path: |
+            build-${{ matrix.variant }}/vibesentinel.bin
+            build-${{ matrix.variant }}/vibesentinel.elf
+            build-${{ matrix.variant }}/bootloader/bootloader.bin
+            build-${{ matrix.variant }}/partition_table/partition-table.bin
+            build-${{ matrix.variant }}/ota_data_initial.bin

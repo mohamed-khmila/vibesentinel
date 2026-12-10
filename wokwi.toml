@@ -1,0 +1,6 @@
+# Wokwi simulator configuration (VS Code extension or wokwi-cli).
+# Build first with `idf.py build`, then start the simulation.
+[wokwi]
+version = 1
+firmware = "build/flasher_args.json"
+elf = "build/vibesentinel.elf"

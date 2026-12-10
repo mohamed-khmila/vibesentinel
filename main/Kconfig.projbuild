@@ -1,0 +1,44 @@
+menu "VibeSentinel configuration"
+
+    config VS_WIFI_SSID
+        string "Wi-Fi SSID"
+        default "Wokwi-GUEST"
+        help
+            Network to join. "Wokwi-GUEST" works out of the box in the Wokwi simulator.
+
+    config VS_WIFI_PASSWORD
+        string "Wi-Fi password"
+        default ""
+
+    config VS_MQTT_BROKER_URI
+        string "MQTT broker URI"
+        default "mqtt://test.mosquitto.org:1883"
+        help
+            Use mqtts:// with a certificate in production. The public test broker is
+            only suitable for demos: anyone can read the topics.
+
+    config VS_TOPIC_PREFIX
+        string "MQTT topic prefix"
+        default "vibesentinel"
+
+    config VS_DEMO_MODE
+        bool "Demo mode: synthetic vibration instead of the MPU-6050"
+        default y
+        help
+            Generates physics-inspired vibration on the device itself, so the whole
+            pipeline can be exercised without a sensor (or in Wokwi, whose MPU-6050
+            model is static). Faults can be injected at run time over MQTT.
+
+    config VS_I2C_SDA_GPIO
+        int "I2C SDA GPIO"
+        default 21
+
+    config VS_I2C_SCL_GPIO
+        int "I2C SCL GPIO"
+        default 22
+
+    config VS_OTA_SELFTEST_TIMEOUT_S
+        int "Seconds a new firmware has to pass its self-test before rollback"
+        default 90
+
+endmenu
