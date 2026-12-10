@@ -64,6 +64,7 @@ jobs:
     name: ESP32 firmware (${{ matrix.variant }})
     runs-on: ubuntu-24.04
     strategy:
+      fail-fast: false
       matrix:
         variant: [demo, sensor]
     steps:
